@@ -81,9 +81,18 @@ function reportFor(job: Job): Report | undefined {
 function summarize(job: Job) {
   const report = reportFor(job);
   return { id: job.id, createdAt: job.createdAt, state: job.state, runId: job.runId,
-    ticket: job.input.ticket.split(/\r?\n/)[0].slice(0, 100), feature: job.input.feature,
+    ticket: job.input.ticket.split(/\r?\n/)[0].slice(0, 100), feature: job.input.feature ?? 'order-book',
     environment: job.input.environment, selectedCount: job.selected.length, counts: report?.counts,
     exitCode: job.exitCode };
+}
+
+function selectCases(entries: PlanCase[], selected: string[]) {
+  const selection = new Set(selected);
+  const cases = entries.filter(entry => selection.has(entry.id));
+  if (selection.size !== selected.length || cases.length !== selected.length) {
+    throw new HttpError(400, 'Chọn các case đã có automation trong plan hiện tại.');
+  }
+  return cases;
 }
 
 const formats: Record<string, string> = {
@@ -182,11 +191,7 @@ export async function startWeb(port = 4300) {
     previous?: { id: string; cases: GeneratedCase[]; entries: PlanCase[] }) {
     if (activeId) throw new HttpError(409, 'Đang có một lượt chạy. Hãy mở Lịch sử để theo dõi.');
     const { cases, entries } = previous ?? generatePlan(input);
-    const selection = new Set(selected);
-    const filtered = entries.filter(entry => selection.has(entry.id));
-    if (selection.size !== selected.length || filtered.length !== selected.length) {
-      throw new HttpError(400, 'Chọn các case đã có automation trong plan hiện tại.');
-    }
+    const filtered = selectCases(entries, selected);
     const id = randomUUID();
     const job: Job = { id, createdAt: new Date().toISOString(), state: 'running', input, selected, cases,
       replayOf: previous?.id };
@@ -271,8 +276,13 @@ export async function startWeb(port = 4300) {
       }
       if (req.method === 'POST' && path === '/api/plans') {
         const input = intakeSchema.parse(await jsonBody(req));
-        const { cases, usesLibrary } = generatePlan(input);
-        return sendJson(res, { cases, usesLibrary });
+        const { cases, needsSource } = generatePlan(input);
+        return sendJson(res, { cases, needsSource });
+      }
+      if (req.method === 'POST' && path === '/api/plans/export') {
+        const { input, selectedIds } = requestSchema.parse(await jsonBody(req));
+        const cases = selectCases(generatePlan(input).entries, selectedIds);
+        return sendJson(res, { yaml: stringify(runnerPlan(input, cases, randomUUID())) });
       }
       if (req.method === 'POST' && path === '/api/agent-prompt') {
         const input = intakeSchema.parse(await jsonBody(req));

@@ -5,7 +5,7 @@ description: Turn Order Book QA requests into traceable test plans, explore the 
 
 # E2E Tester
 
-Run from the workspace root. Resolve the project, feature, environment, mode, objective, requirement references, account alias, and case budget using [the request template](templates/request.yaml). Ask about ambiguous business expectations only when they affect the requested verdict.
+Run from the workspace root. Derive the feature, scope, applicable test layers, objective and requirement references from the supplied ticket, documents and code changes. Use [the request template](templates/request.yaml) to record those conclusions and resolve environment, mode, account alias and case budget. Ask about ambiguous business expectations only when they affect the requested verdict.
 
 1. Read the [Order Book catalog](../../knowledge/feature-catalog/order-book.yaml) and its referenced requirements and OpenAPI. Use approved requirements and fixture data as the oracle. Record conflicting versions and treat unresolved expectations as NEEDS_REVIEW.
 2. Select the mode below. Mock uses synthetic account `mock-readonly` and localhost. Check `npm run preflight -- mock` before exploration or execution. SIT currently returns BLOCKED.

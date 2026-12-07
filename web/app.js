@@ -155,6 +155,8 @@ function updateRunButton() {
   const button = get('run-plan');
   button.disabled = total === 0 || button.dataset.busy === 'true';
   button.textContent = total ? '▶ Chạy ' + total + ' case' : 'Chạy case đã chọn';
+  const exportButton = get('download-yaml');
+  exportButton.disabled = total === 0 || exportButton.dataset.busy === 'true';
 }
 
 function draftChanged() {
@@ -164,9 +166,6 @@ function draftChanged() {
   setMessage('copy-status');
   get('copy-fallback').hidden = true;
   get('copy-content').value = '';
-  get('generation-hint').textContent = form.elements.feature.value === 'order-book'
-    ? 'Ánh xạ tiêu chí với bộ test Order Book đã có.'
-    : 'Tạo đề xuất cần review từ các tiêu chí bạn cung cấp.';
 }
 
 function formInput() {
@@ -189,13 +188,11 @@ form.addEventListener('submit', async event => {
     const needsReview = plan.cases.length - ready;
     const descriptions = [ready + ' case có automation'];
     if (needsReview) descriptions.push(needsReview + ' case cần review');
-    if (plan.usesLibrary) descriptions.push('Plan lấy từ thư viện vì chưa có nội dung nguồn.');
     if (input.environment === 'sit') descriptions.push('SIT chưa kết nối. Báo cáo sẽ ghi BLOCKED.');
     get('plan-summary').textContent = descriptions.join(' · ');
     get('plan-cases').replaceChildren(...(plan.cases.length ? plan.cases.map(item => casePreview(item, true)) :
-      [empty('Chưa tạo được case', input.additionalPrompt.trim()
-        ? 'Sao chép yêu cầu cho Codex để agent xử lý prompt, hoặc dán tiêu chí nghiệm thu để tạo case tại đây.'
-        : 'Dán tiêu chí nghiệm thu hoặc đoạn nội dung từ Jira, tài liệu hay PR.')]));
+      [empty(plan.needsSource ? 'Chưa có nội dung nguồn' : 'Chưa tạo được case',
+        'Sao chép yêu cầu cho Codex để agent đọc nguồn, xác định phạm vi và tạo tệp test.')]));
     setMessage('run-message');
     get('generated-plan').hidden = false;
     get('download-plan').disabled = plan.cases.length === 0;
@@ -220,7 +217,7 @@ get('copy-agent-prompt').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(prompt);
       get('copy-fallback').hidden = true;
-      setMessage('copy-status', 'Đã sao chép. Dán vào Codex để lập plan.');
+      setMessage('copy-status', 'Đã sao chép. Dán vào Codex để lập tiêu chí và tạo tệp test.');
     } catch {
       const content = get('copy-content');
       content.value = prompt;
@@ -241,27 +238,47 @@ get('use-demo').addEventListener('click', () => {
   form.elements.documents.value = 'https://example.invalid/docs/order-book';
   form.elements.pullRequests.value = 'https://example.invalid/pull/142';
   form.elements.requirements.value = [
-    'Lọc theo mã AAA chỉ hiển thị các lệnh AAA.',
-    'Bộ lọc ZZZ hiển thị trạng thái rỗng.',
-    'API phân trang trả về đúng metadata.',
-    'Đối chiếu UI và API khi lọc theo mã AAA.',
+    'Lọc sổ lệnh theo mã AAA chỉ hiển thị các lệnh AAA.',
+    'Bộ lọc sổ lệnh theo mã ZZZ hiển thị trạng thái rỗng.',
+    'API phân trang sổ lệnh trả về đúng metadata.',
+    'Đối chiếu UI và API sổ lệnh khi lọc theo mã AAA.',
   ].join('\n');
   form.elements.additionalPrompt.value = '';
-  form.elements.feature.value = 'order-book';
   form.elements.environment.value = 'mock';
   draftChanged();
-  form.elements.requirements.focus();
+  get('generate').focus();
 });
+
+function downloadFile(content, type, filename) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const download = link('', url, '');
+  download.download = filename;
+  download.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 get('download-plan').addEventListener('click', () => {
   if (!draft) return;
-  const blob = new Blob([JSON.stringify({ input: draft.input, cases: draft.cases }, null, 2) + '\n'],
-    { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const download = link('', url, '');
-  download.download = 'verify-test-plan.json';
-  download.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadFile(JSON.stringify({ input: draft.input, cases: draft.cases }, null, 2) + '\n',
+    'application/json', 'verify-test-plan.json');
+});
+
+get('download-yaml').addEventListener('click', async () => {
+  if (!draft) return;
+  const button = get('download-yaml');
+  button.dataset.busy = 'true';
+  updateRunButton();
+  setMessage('run-message');
+  try {
+    const { yaml } = await request('/api/plans/export', { input: draft.input, selectedIds: selection() });
+    downloadFile(yaml, 'application/yaml', 'verify-test-plan.yaml');
+  } catch (error) {
+    setMessage('run-message', error.message);
+  } finally {
+    delete button.dataset.busy;
+    updateRunButton();
+  }
 });
 
 get('run-plan').addEventListener('click', async () => {

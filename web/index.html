@@ -47,7 +47,7 @@
             <article class="card intake">
               <div class="card-title">
                 <span class="card-icon violet" aria-hidden="true">＋</span>
-                <div><h2>Nguồn yêu cầu</h2><p>Nhập liên kết để truy vết và dán nội dung dùng để sinh test case.</p></div>
+                <div><h2>Nguồn yêu cầu</h2><p>Bắt đầu bằng ticket, tài liệu, PR hoặc mô tả ngắn chức năng cần test.</p></div>
               </div>
               <form id="plan-form">
                 <div class="form-grid">
@@ -60,27 +60,28 @@
                   <label><span>Pull request</span>
                     <textarea name="pullRequests" maxlength="8000" rows="2" placeholder="URL PR hoặc tóm tắt thay đổi"></textarea>
                   </label>
-                  <label class="full"><span>Tiêu chí nghiệm thu</span>
-                    <textarea name="requirements" maxlength="12000" rows="4" placeholder="Mỗi dòng một tiêu chí, ví dụ: Lọc theo mã AAA chỉ hiển thị lệnh AAA."></textarea>
-                  </label>
                   <label class="full"><span>Prompt bổ sung <small class="subtle">· Tùy chọn</small></span>
                     <textarea name="additionalPrompt" maxlength="8000" rows="3"
                       placeholder="Ví dụ: Ưu tiên phân trang. Dùng Jira MCP nếu cần đọc ticket, dùng DB MCP chỉ đọc nếu thiếu fixture."
                       aria-describedby="prompt-hint"></textarea>
-                    <small class="subtle" id="prompt-hint">Sao chép sang Codex để agent cân nhắc mục tiêu và các công cụ đã cấu hình.</small>
+                    <small class="subtle" id="prompt-hint">Codex dùng các nguồn đã cấp để lập tiêu chí và tạo tệp test.</small>
                   </label>
-                  <label><span>Phạm vi kiểm thử</span>
-                    <select name="feature" id="feature"><option value="order-book">Order Book · Sổ lệnh</option><option value="general">Tính năng khác</option></select>
-                  </label>
+                  <details class="full optional-criteria" id="optional-criteria">
+                    <summary>Thêm tiêu chí sẵn có <small class="subtle">· Tùy chọn</small></summary>
+                    <label><span>Tiêu chí nghiệm thu</span>
+                      <textarea name="requirements" maxlength="12000" rows="4"
+                        placeholder="Dán tiêu chí đã duyệt nếu bạn muốn cung cấp thêm ngữ cảnh."></textarea>
+                    </label>
+                  </details>
                   <label><span>Môi trường</span>
                     <select name="environment"><option value="mock">Mock localhost</option><option value="sit">SIT · Chưa kết nối</option></select>
                   </label>
                 </div>
                 <div class="form-footer">
-                  <p id="generation-hint">Ánh xạ tiêu chí với bộ test Order Book đã có.</p>
+                  <p>Codex đọc nguồn để xác định phạm vi. Verify đối chiếu nội dung đã nhập với các case có automation.</p>
                   <div class="actions">
-                    <button type="button" id="copy-agent-prompt" class="button secondary">Sao chép cho Codex</button>
-                    <button type="submit" id="generate" class="button primary"><span aria-hidden="true">✧</span> Tạo test case</button>
+                    <button type="submit" id="generate" class="button secondary"><span aria-hidden="true">✧</span> Tạo plan trên Verify</button>
+                    <button type="button" id="copy-agent-prompt" class="button primary">Sao chép cho Codex</button>
                   </div>
                 </div>
                 <p class="message" id="form-message" role="alert" hidden></p>
@@ -110,7 +111,11 @@
           <section id="generated-plan" class="card generated" aria-labelledby="plan-title" hidden>
             <div class="section-header">
               <div><h2 id="plan-title" tabindex="-1">Test plan</h2><p id="plan-summary"></p></div>
-              <div class="actions"><button type="button" id="download-plan" class="button secondary">Tải plan</button><button type="button" id="run-plan" class="button primary"><span aria-hidden="true">▶</span> Chạy case đã chọn</button></div>
+              <div class="actions">
+                <button type="button" id="download-plan" class="button secondary">Tải kế hoạch JSON</button>
+                <button type="button" id="download-yaml" class="button secondary">Tải YAML để chạy</button>
+                <button type="button" id="run-plan" class="button primary"><span aria-hidden="true">▶</span> Chạy case đã chọn</button>
+              </div>
             </div>
             <div id="plan-cases" class="case-list"></div>
             <p id="run-message" class="message" role="alert" hidden></p>

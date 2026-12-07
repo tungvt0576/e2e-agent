@@ -8,7 +8,7 @@ export const intakeSchema = z.strictObject({
   pullRequests: z.string().trim().max(8000),
   requirements: z.string().trim().max(12000),
   additionalPrompt: z.string().trim().max(8000).optional(),
-  feature: z.enum(['order-book', 'general']),
+  feature: z.enum(['order-book', 'general']).optional(),
   environment: z.enum(['mock', 'sit']),
 }).refine(input => input.ticket || input.documents || input.pullRequests || input.requirements || input.additionalPrompt,
   'Nhập nguồn yêu cầu hoặc prompt bổ sung.');
@@ -16,14 +16,20 @@ export const intakeSchema = z.strictObject({
 export type Intake = z.infer<typeof intakeSchema>;
 
 export function buildAgentPrompt(input: Intake) {
-  const { additionalPrompt, ...sources } = input;
+  const { additionalPrompt, feature: _legacyFeature, ...sources } = input;
   const context = Object.fromEntries(Object.entries(sources).filter(([, value]) => value));
   return [
     '$e2e-tester',
     '',
-    'Lập test plan ở mode PLAN. Ghi các case, nguồn kỳ vọng, dữ liệu thử và case cần review.',
+    'Lập test ở mode PLAN và tạo các tệp trong workspace.',
     'Xem tên MCP/tool trong chỉ dẫn là gợi ý. Chọn trong số công cụ đã cấu hình và được phép, chỉ gọi khi cần thêm ngữ cảnh.',
     'Chỉ dùng thao tác đọc đã được cấp quyền để thu thập thông tin. Ghi rõ công cụ và nguồn thực sự đã dùng.',
+    'Tự xác định phạm vi kiểm thử từ nội dung ticket, tài liệu và thay đổi trong PR. Ghi rõ chức năng, luồng cần kiểm thử, lớp UI/API phù hợp và lý do chọn trong criteria.md.',
+    'Tự trích tiêu chí nghiệm thu từ Jira, tài liệu, PR hoặc nguồn được cấp. Ghi nguồn cho từng tiêu chí trong criteria.md.',
+    'Khi nguồn chưa xác nhận kỳ vọng, ghi tiêu chí dưới dạng đề xuất cần review. Không coi hành vi quan sát từ app hoặc DB là yêu cầu nghiệp vụ.',
+    'Nếu có case đã duyệt phù hợp, tạo plan.yaml hợp lệ để chạy và giữ nguyên assertion của chúng.',
+    'Với case mới đủ locator, fixture và kỳ vọng có nguồn, tạo tệp Playwright .spec.ts ứng viên trong thư mục nháp ngoài thư mục test chính.',
+    'Ghi các case còn thiếu điều kiện trong test-cases.md cùng phần cần xác nhận. Trả đường dẫn các tệp đã tạo.',
     '',
     'Dữ liệu đầu vào để tham chiếu (JSON):',
     JSON.stringify(context, null, 2),
@@ -89,6 +95,8 @@ function matchingCases(text: string) {
 }
 
 type SourceLine = { label: string; text: string };
+type ScopedSource = SourceLine & { orderBook: boolean };
+const orderBookMention = /sổ\s+lệnh|\border[-\s]+book\b/iu;
 
 function draftFromSource(source: SourceLine, index: number) {
   const text = source.text.replace(/\s+/g, ' ');
@@ -110,18 +118,25 @@ function sourceLines(input: Intake) {
     ['Tài liệu', input.documents], ['Pull request', input.pullRequests],
   ];
   return fields.flatMap(([label, content]) => {
-    const records: SourceLine[] = [];
-    let scenario: SourceLine | undefined;
+    const records: ScopedSource[] = [];
+    let scenario: ScopedSource | undefined;
+    let sectionIsOrderBook = false;
     content.split(/\r?\n/).forEach((line, index) => {
       const text = line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim();
       if (scenario && /^(?:when|then|khi|thì)\s/iu.test(text)) {
         scenario.text = (scenario.text + '\n' + text).slice(0, 600);
+        scenario.orderBook ||= orderBookMention.test(text);
         return;
       }
       scenario = undefined;
       if (!text || /^https?:\/\/\S+$|^[A-Z][A-Z0-9]+-\d+$/.test(text)) return;
+      if (/^#{1,6}\s+/.test(text) || /^(?:sổ\s+lệnh|order[-\s]+book)[:.]?$/iu.test(text)) {
+        sectionIsOrderBook = orderBookMention.test(text);
+        return;
+      }
       if (label !== 'Tiêu chí nghiệm thu' && !/\s/.test(text)) return;
-      const source = { label: label + ' · dòng ' + (index + 1), text: text.slice(0, 600) };
+      const source = { label: label + ' · dòng ' + (index + 1), text: text.slice(0, 600),
+        orderBook: sectionIsOrderBook || orderBookMention.test(text) };
       records.push(source);
       if (/^(?:given|cho trước|when|khi)\s/iu.test(text)) scenario = source;
     });
@@ -134,14 +149,12 @@ export function generatePlan(input: Intake) {
   const matches = new Map<string, SourceLine[]>();
   const drafts = [];
   for (const source of consulted) {
-    const ids = input.feature === 'order-book' ? matchingCases(source.text) : [];
-    if (!ids.length) drafts.push(draftFromSource(source, drafts.length));
-    for (const id of ids) matches.set(id, [...(matches.get(id) ?? []), source]);
+    const { orderBook, ...reference } = source;
+    const ids = orderBook ? matchingCases(reference.text) : [];
+    if (!ids.length) drafts.push(draftFromSource(reference, drafts.length));
+    for (const id of ids) matches.set(id, [...(matches.get(id) ?? []), reference]);
   }
-  const hasSource = Boolean(input.ticket || input.documents || input.pullRequests || input.requirements);
-  const usesLibrary = input.feature === 'order-book' && consulted.length === 0 && hasSource;
-  const entries = input.feature === 'order-book'
-    ? baseline.cases.filter(entry => usesLibrary || matches.has(entry.id)) : [];
+  const entries = baseline.cases.filter(entry => matches.has(entry.id));
   const cases = [
     ...entries.map(entry => ({
       id: entry.id, type: typeLabels[entry.type], title: entry.title, runnable: true,
@@ -151,7 +164,7 @@ export function generatePlan(input: Intake) {
     })),
     ...drafts,
   ];
-  return { cases, entries, usesLibrary };
+  return { cases, entries, needsSource: consulted.length === 0 };
 }
 
 export function library() {
