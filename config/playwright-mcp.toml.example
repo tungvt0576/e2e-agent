@@ -1,0 +1,12 @@
+# Replace the paths with absolute paths on the local machine before registering.
+[mcp_servers.order_book_mock]
+command = "node"
+args = [
+  "<ABSOLUTE_WORKSPACE_PATH>/node_modules/@playwright/mcp/cli.js",
+  "--browser", "msedge",
+  "--headless",
+  "--isolated",
+  "--block-service-workers",
+  "--allowed-origins", "http://127.0.0.1:4175",
+  "--storage-state", "<ABSOLUTE_WORKSPACE_PATH>/config/mock-storage-state.json",
+]

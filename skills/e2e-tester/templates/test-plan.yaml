@@ -1,0 +1,23 @@
+plan_id: PLAN-ORDER-BOOK-SAMPLE
+project: brokerage-web
+environment: mock
+feature: order-book
+objective: Kiểm tra lọc theo mã AAA
+account_alias: mock-readonly
+cases:
+  - id: OB-02
+    title: Lọc theo mã AAA
+    type: ui
+    risk_level: read-only
+    requirement_refs: [OB-AC-02]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: { symbol: AAA }
+    steps:
+      - { id: S01, action: browser.navigate, target: order-book-page }
+      - { id: S02, action: browser.fill, target: symbol-filter, value_ref: test_data.symbol }
+      - { id: S03, action: browser.click, target: search-button }
+      - { id: S04, action: browser.read_table, target: orders-table, save_as: ui_rows }
+    assertions:
+      - { id: A01, actual: ui_rows, expected: Trang đầu chỉ chứa O-001 và O-003, source: OB-AC-02 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }

@@ -1,0 +1,200 @@
+plan_id: PLAN-ORDER-BOOK-001
+project: brokerage-web
+environment: mock
+feature: order-book
+objective: Kiểm tra tìm kiếm, lọc, phân trang và đối chiếu sổ lệnh
+account_alias: mock-readonly
+cases:
+  - id: OB-01
+    title: Mở sổ lệnh
+    type: ui
+    risk_level: read-only
+    requirement_refs: [OB-AC-01]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {}
+    steps:
+      - { id: S01, action: browser.navigate, target: order-book-page }
+      - { id: S02, action: browser.read_table, target: orders-table, save_as: ui_rows }
+    assertions:
+      - { id: A01, actual: ui_rows, expected: "Màn hình, trang đầu và đúng hai lệnh O-001, O-002", source: OB-AC-01 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-02
+    title: Lọc theo mã AAA
+    type: ui
+    risk_level: read-only
+    requirement_refs: [OB-AC-02]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {"symbol":"AAA"}
+    steps:
+      - { id: S01, action: browser.navigate, target: order-book-page }
+      - { id: S02, action: browser.fill, target: symbol-filter, value_ref: test_data.symbol }
+      - { id: S03, action: browser.click, target: search-button }
+      - { id: S04, action: browser.read_table, target: orders-table, save_as: ui_rows }
+    assertions:
+      - { id: A01, actual: ui_rows, expected: "Trang đầu chỉ chứa O-001 và O-003", source: OB-AC-02 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-03
+    title: Lọc mã không có lệnh
+    type: ui
+    risk_level: read-only
+    requirement_refs: [OB-AC-03]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {"symbol":"ZZZ"}
+    steps:
+      - { id: S01, action: browser.navigate, target: order-book-page }
+      - { id: S02, action: browser.fill, target: symbol-filter, value_ref: test_data.symbol }
+      - { id: S03, action: browser.click, target: search-button }
+      - { id: S04, action: browser.read_table, target: orders-table, save_as: ui_rows }
+    assertions:
+      - { id: A01, actual: ui_rows, expected: "Hiển thị Không có lệnh và bảng rỗng", source: OB-AC-03 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-04
+    title: Xóa bộ lọc
+    type: ui
+    risk_level: read-only
+    requirement_refs: [OB-AC-02]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {"symbol":"AAA"}
+    steps:
+      - { id: S01, action: browser.navigate, target: order-book-page }
+      - { id: S02, action: browser.fill, target: symbol-filter, value_ref: test_data.symbol }
+      - { id: S03, action: browser.click, target: search-button }
+      - { id: S04, action: browser.click, target: clear-button }
+      - { id: S05, action: browser.read_table, target: orders-table, save_as: ui_rows }
+    assertions:
+      - { id: A01, actual: ui_rows, expected: "Khôi phục O-001 và O-002 ở trang đầu", source: OB-AC-02 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-05
+    title: Kết hợp mã và trạng thái
+    type: ui
+    risk_level: read-only
+    requirement_refs: [OB-AC-02]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {"symbol":"AAA","status":"OPEN"}
+    steps:
+      - { id: S01, action: browser.navigate, target: order-book-page }
+      - { id: S02, action: browser.fill, target: symbol-filter, value_ref: test_data.symbol }
+      - { id: S03, action: browser.select, target: status-filter, value_ref: test_data.status }
+      - { id: S04, action: browser.click, target: search-button }
+      - { id: S05, action: browser.read_table, target: orders-table, save_as: ui_rows }
+    assertions:
+      - { id: A01, actual: ui_rows, expected: "AAA và OPEN trả đúng O-001 và O-005", source: OB-AC-02 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-06
+    title: Chuyển trang
+    type: ui
+    risk_level: read-only
+    requirement_refs: [OB-AC-01]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {}
+    steps:
+      - { id: S01, action: browser.navigate, target: order-book-page }
+      - { id: S02, action: browser.click, target: next-page }
+      - { id: S03, action: browser.read_table, target: orders-table, save_as: ui_rows }
+    assertions:
+      - { id: A01, actual: ui_rows, expected: "Trang 2 trả O-003, O-004 và không trùng trang 1", source: OB-AC-01 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-07
+    title: API tìm kiếm mặc định
+    type: api
+    risk_level: read-only
+    requirement_refs: [OB-API-01]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {}
+    steps:
+      - { id: S01, action: api.request, operation_id: searchOrders, params: {}, save_as: api_result }
+    assertions:
+      - { id: A01, actual: api_result, expected: "HTTP 200, OK và đúng các dòng cùng metadata trang đầu", source: OB-API-01 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-08
+    title: API lọc theo mã
+    type: api
+    risk_level: read-only
+    requirement_refs: [OB-AC-02]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {"symbol":"AAA"}
+    steps:
+      - { id: S01, action: api.request, operation_id: searchOrders, params: {symbol_ref: test_data.symbol}, save_as: api_result }
+    assertions:
+      - { id: A01, actual: api_result, expected: "HTTP 200, OK và kết quả AAA đúng fixture", source: OB-AC-02 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-09
+    title: API phân trang
+    type: api
+    risk_level: read-only
+    requirement_refs: [OB-API-01]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {"page":2}
+    steps:
+      - { id: S01, action: api.request, operation_id: searchOrders, params: {page_ref: test_data.page}, save_as: api_result }
+    assertions:
+      - { id: A01, actual: api_result, expected: "HTTP 200, OK, trang 2 và tổng 5 lệnh", source: OB-API-01 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-10
+    title: API đầu vào sai định dạng
+    type: api
+    risk_level: read-only
+    requirement_refs: [OB-API-02]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {"symbol":"A1"}
+    steps:
+      - { id: S01, action: api.request, operation_id: searchOrders, params: {symbol_ref: test_data.symbol}, save_as: api_result }
+    assertions:
+      - { id: A01, actual: api_result, expected: "HTTP 400 và INVALID_SYMBOL", source: OB-API-02 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-11
+    title: API không có dữ liệu
+    type: api
+    risk_level: read-only
+    requirement_refs: [OB-AC-03]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {"symbol":"ZZZ"}
+    steps:
+      - { id: S01, action: api.request, operation_id: searchOrders, params: {symbol_ref: test_data.symbol}, save_as: api_result }
+    assertions:
+      - { id: A01, actual: api_result, expected: "HTTP 200, OK, total 0 và danh sách rỗng", source: OB-AC-03 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-12
+    title: Đối chiếu UI và API khi lọc
+    type: cross-layer
+    risk_level: read-only
+    requirement_refs: [OB-AC-04]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {"symbol":"AAA"}
+    steps:
+      - { id: S01, action: browser.navigate, target: order-book-page }
+      - { id: S02, action: browser.fill, target: symbol-filter, value_ref: test_data.symbol }
+      - { id: S03, action: browser.click, target: search-button }
+      - { id: S04, action: browser.read_table, target: orders-table, save_as: ui_rows }
+      - { id: S05, action: api.request, operation_id: searchOrders, params: {symbol_ref: test_data.symbol}, save_as: api_result }
+    assertions:
+      - { id: A01, actual: ui_rows, compare_with: api_result, expected: "AAA trang 1 có cùng các dòng đúng fixture", source: OB-AC-04 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }
+  - id: OB-13
+    title: Đối chiếu UI và API khi phân trang
+    type: cross-layer
+    risk_level: read-only
+    requirement_refs: [OB-AC-04]
+    preconditions: [Fixture order-book-v1 đã sẵn sàng]
+    test_data: {"page":2}
+    steps:
+      - { id: S01, action: browser.navigate, target: order-book-page }
+      - { id: S02, action: browser.click, target: next-page }
+      - { id: S03, action: browser.read_table, target: orders-table, save_as: ui_rows }
+      - { id: S04, action: api.request, operation_id: searchOrders, params: {page_ref: test_data.page}, save_as: api_result }
+    assertions:
+      - { id: A01, actual: ui_rows, compare_with: api_result, expected: "Trang 2 có cùng dòng và thứ tự đúng fixture", source: OB-AC-04 }
+    evidence: { screenshot: on_failure, trace: on_failure, api_response: redacted }
+    cleanup: { required: false }

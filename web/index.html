@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Verify · E2E Workspace</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng chính">
+      <a class="brand" href="#workspace">
+        <span class="brand-icon" aria-hidden="true">✓</span>
+        <span><strong>Verify</strong><small>E2E Workspace</small></span>
+      </a>
+      <nav>
+        <a href="#workspace" data-nav="workspace"><span class="nav-icon" aria-hidden="true">⊕</span>Tạo test plan</a>
+        <a href="#history" data-nav="history"><span class="nav-icon" aria-hidden="true">◷</span>Lịch sử chạy</a>
+        <a href="#library" data-nav="library"><span class="nav-icon" aria-hidden="true">▤</span>Thư viện test</a>
+      </nav>
+      <div class="side-foot">
+        <span class="side-status" aria-hidden="true"></span><span><strong>Runner cục bộ</strong><small>Playwright · Chromium</small></span>
+      </div>
+    </aside>
+
+    <div class="app">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong id="breadcrumb">Tạo test plan</strong></div>
+        <span class="environment"><span aria-hidden="true"></span>Local workspace</span>
+      </header>
+
+      <main id="main">
+        <section id="workspace" class="view">
+          <div class="page-header">
+            <div><h1>Kiểm thử E2E</h1><p>Từ yêu cầu đến test case, báo cáo và bằng chứng trong cùng một workspace.</p></div>
+            <button type="button" class="button secondary" id="use-demo"><span aria-hidden="true">↳</span> Điền dữ liệu mẫu</button>
+          </div>
+          <div id="metrics" class="metrics" aria-label="Tổng quan">
+            <article><span class="metric-icon violet" aria-hidden="true">▤</span><div><p>Case trong thư viện</p><strong id="metric-library">—</strong></div></article>
+            <article><span class="metric-icon blue" aria-hidden="true">◷</span><div><p>Lượt chạy từ web</p><strong id="metric-runs">—</strong></div></article>
+            <article><span class="metric-icon green" aria-hidden="true">✓</span><div><p>Case đạt gần nhất</p><strong id="metric-pass">—</strong></div></article>
+          </div>
+
+          <div class="workspace-grid">
+            <article class="card intake">
+              <div class="card-title">
+                <span class="card-icon violet" aria-hidden="true">＋</span>
+                <div><h2>Nguồn yêu cầu</h2><p>Nhập liên kết để truy vết và dán nội dung dùng để sinh test case.</p></div>
+              </div>
+              <form id="plan-form">
+                <div class="form-grid">
+                  <label class="full"><span>Ticket Jira</span>
+                    <textarea name="ticket" maxlength="3000" rows="2" placeholder="Nhập mã hoặc URL Jira, mỗi ticket một dòng"></textarea>
+                  </label>
+                  <label><span>Tài liệu liên quan</span>
+                    <textarea name="documents" maxlength="8000" rows="2" placeholder="URL tài liệu hoặc trích đoạn nghiệp vụ"></textarea>
+                  </label>
+                  <label><span>Pull request</span>
+                    <textarea name="pullRequests" maxlength="8000" rows="2" placeholder="URL PR hoặc tóm tắt thay đổi"></textarea>
+                  </label>
+                  <label class="full"><span>Tiêu chí nghiệm thu</span>
+                    <textarea name="requirements" maxlength="12000" rows="4" placeholder="Mỗi dòng một tiêu chí, ví dụ: Lọc theo mã AAA chỉ hiển thị lệnh AAA."></textarea>
+                  </label>
+                  <label><span>Phạm vi kiểm thử</span>
+                    <select name="feature" id="feature"><option value="order-book">Order Book · Sổ lệnh</option><option value="general">Tính năng khác</option></select>
+                  </label>
+                  <label><span>Môi trường</span>
+                    <select name="environment"><option value="mock">Mock localhost</option><option value="sit">SIT · Chưa kết nối</option></select>
+                  </label>
+                </div>
+                <div class="form-footer"><p id="generation-hint">Ánh xạ tiêu chí với bộ test Order Book đã có.</p><button type="submit" id="generate" class="button primary"><span aria-hidden="true">✧</span> Tạo test case</button></div>
+                <p class="message" id="form-message" role="alert" hidden></p>
+              </form>
+            </article>
+
+            <div class="right-column">
+              <article class="card recent">
+                <div class="compact-title"><h2>Lượt chạy gần đây</h2><a href="#history">Xem tất cả <span aria-hidden="true">↗</span></a></div>
+                <div id="recent-runs" class="recent-list" aria-live="polite">
+                  <div class="empty small"><span aria-hidden="true">◷</span><strong>Chưa có lượt chạy</strong><p>Báo cáo sẽ xuất hiện khi bạn chạy test từ plan.</p></div>
+                </div>
+              </article>
+              <article class="card scope">
+                <div class="compact-title"><h2>Automation có sẵn</h2><a href="#library" aria-label="Xem thư viện test">↗</a></div>
+                <div class="scope-row"><span class="layer-icon violet" aria-hidden="true">▣</span><div><strong>Giao diện</strong><small>Lọc, tìm kiếm và phân trang</small></div><span>6 case</span></div>
+                <div class="scope-row"><span class="layer-icon blue" aria-hidden="true">⌁</span><div><strong>API</strong><small>Status, schema và dữ liệu</small></div><span>5 case</span></div>
+                <div class="scope-row"><span class="layer-icon green" aria-hidden="true">⇄</span><div><strong>Đối chiếu UI/API</strong><small>So với cùng bộ dữ liệu</small></div><span>2 case</span></div>
+              </article>
+            </div>
+          </div>
+
+          <section id="generated-plan" class="card generated" aria-labelledby="plan-title" hidden>
+            <div class="section-header">
+              <div><h2 id="plan-title" tabindex="-1">Test plan</h2><p id="plan-summary"></p></div>
+              <div class="actions"><button type="button" id="download-plan" class="button secondary">Tải plan</button><button type="button" id="run-plan" class="button primary"><span aria-hidden="true">▶</span> Chạy case đã chọn</button></div>
+            </div>
+            <div id="plan-cases" class="case-list"></div>
+            <p id="run-message" class="message" role="alert" hidden></p>
+          </section>
+        </section>
+
+        <section id="history" class="view" hidden>
+          <div class="page-header"><div><h1>Lịch sử chạy</h1><p>Mở từng lượt chạy để xem verdict, báo cáo và bằng chứng.</p></div><a class="button primary" href="#workspace">＋ Tạo test plan</a></div>
+          <article class="card history-card" id="history-runs"></article>
+        </section>
+
+        <section id="library" class="view" hidden>
+          <div class="page-header"><div><h1>Thư viện test</h1><p>Các test Playwright có sẵn cho chức năng Order Book.</p></div><a class="button secondary" href="#workspace">Về workspace</a></div>
+          <article class="card generated" id="library-cases"></article>
+        </section>
+
+        <section id="run" class="view" hidden>
+          <a class="back-link" href="#history"><span aria-hidden="true">←</span> Lịch sử chạy</a>
+          <div id="run-detail" aria-live="polite"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

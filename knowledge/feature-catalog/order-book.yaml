@@ -1,0 +1,8 @@
+feature_id: order-book
+project: brokerage-web
+account_alias: mock-readonly
+ui_route_alias: order-book-page
+requirements: [knowledge/business-rules/order-book.md]
+openapi_file: knowledge/openapi/orders.yaml
+allowed_operations: [searchOrders]
+regression_tags: ['@order-book']

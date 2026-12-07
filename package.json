@@ -1,0 +1,29 @@
+{
+  "name": "ai-e2e-tester",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "check": "npm run typecheck && node --check web/app.js && npm run test:unit && npm run validate",
+    "typecheck": "tsc --noEmit",
+    "validate": "node src/cli.ts validate",
+    "preflight": "node src/cli.ts preflight",
+    "mock": "node mock/server.ts",
+    "web": "node src/web/server.ts",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test": "node src/cli.ts run",
+    "benchmark": "node benchmark/run.ts",
+    "benchmark:mcp": "node benchmark/mcp-smoke.ts"
+  },
+  "devDependencies": {
+    "@playwright/mcp": "0.0.86",
+    "@playwright/test": "1.60.0",
+    "@types/node": "22.19.15",
+    "typescript": "5.9.3",
+    "yaml": "2.8.3",
+    "zod": "4.3.6"
+  }
+}

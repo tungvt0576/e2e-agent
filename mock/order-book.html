@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sổ lệnh</title>
+  <link rel="stylesheet" href="/order-book.css">
+  <script src="/order-book.js" defer></script>
+</head>
+<body data-fault="">
+  <main>
+    <h1>Sổ lệnh</h1>
+    <form>
+      <label for="symbol">Mã chứng khoán</label>
+      <input id="symbol" name="symbol">
+      <label for="status">Trạng thái</label>
+      <select id="status" name="status">
+        <option value="">Tất cả</option><option value="OPEN">OPEN</option><option value="FILLED">FILLED</option>
+      </select>
+      <button type="submit">Tìm kiếm</button>
+      <button type="reset">Xóa bộ lọc</button>
+    </form>
+    <p role="status"></p>
+    <table aria-label="Danh sách lệnh">
+      <thead><tr><th>Mã lệnh</th><th>Mã chứng khoán</th><th>Khối lượng</th><th>Trạng thái</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <button type="button" id="next-page" disabled>Trang sau</button>
+  </main>
+</body>
+</html>

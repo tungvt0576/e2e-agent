@@ -1,0 +1,9 @@
+project: brokerage-web
+feature: order-book
+environment: mock
+mode: execute
+objective: Kiểm tra lọc sổ lệnh và đối chiếu giữa UI và API
+requirement_refs: [OB-AC-02, OB-AC-04]
+account_alias: mock-readonly
+risk_level: read-only
+max_test_cases: 3

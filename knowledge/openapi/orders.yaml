@@ -1,0 +1,47 @@
+openapi: 3.1.0
+info: { title: Synthetic Order Book, version: 1.0.0 }
+paths:
+  /api/orders:
+    get:
+      operationId: searchOrders
+      security: [{ fixtureSession: [] }]
+      parameters:
+        - { in: query, name: symbol, schema: { type: string, pattern: '^[A-Z]{3}$' } }
+        - { in: query, name: status, schema: { type: string, enum: [OPEN, FILLED] } }
+        - { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
+      responses:
+        '200':
+          description: Search completed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, items, page, pageSize, total]
+                properties:
+                  code: { const: OK }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [orderId, symbol, quantity, status]
+                      properties:
+                        orderId: { type: string }
+                        symbol: { type: string }
+                        quantity: { type: integer }
+                        status: { enum: [OPEN, FILLED] }
+                  page: { type: integer }
+                  pageSize: { const: 2 }
+                  total: { type: integer }
+        '400':
+          description: Invalid search input
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code]
+                properties:
+                  code: { enum: [INVALID_SYMBOL, INVALID_FILTER] }
+        '401': { description: Missing fixture session }
+components:
+  securitySchemes:
+    fixtureSession: { type: apiKey, in: cookie, name: e2e_fixture_session }
