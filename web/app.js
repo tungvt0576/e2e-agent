@@ -192,7 +192,7 @@ form.addEventListener('submit', async event => {
     get('plan-summary').textContent = descriptions.join(' · ');
     get('plan-cases').replaceChildren(...(plan.cases.length ? plan.cases.map(item => casePreview(item, true)) :
       [empty(plan.needsSource ? 'Chưa có nội dung nguồn' : 'Chưa tạo được case',
-        'Sao chép yêu cầu cho Codex để agent đọc nguồn, xác định phạm vi và tạo tệp test.')]));
+        'Sao chép yêu cầu cho Kiro để agent đọc nguồn, xác định phạm vi và tạo tệp test.')]));
     setMessage('run-message');
     get('generated-plan').hidden = false;
     get('download-plan').disabled = plan.cases.length === 0;
@@ -217,14 +217,14 @@ get('copy-agent-prompt').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(prompt);
       get('copy-fallback').hidden = true;
-      setMessage('copy-status', 'Đã sao chép. Dán vào Codex để lập tiêu chí và tạo tệp test.');
+      setMessage('copy-status', 'Đã sao chép. Dán vào Kiro để lập tiêu chí và tạo tệp test.');
     } catch {
       const content = get('copy-content');
       content.value = prompt;
       get('copy-fallback').hidden = false;
       content.focus();
       content.select();
-      setMessage('copy-status', 'Sao chép nội dung đã chọn rồi dán vào Codex.');
+      setMessage('copy-status', 'Sao chép nội dung đã chọn rồi dán vào Kiro.');
     }
   } catch (error) {
     setMessage('form-message', error.message);

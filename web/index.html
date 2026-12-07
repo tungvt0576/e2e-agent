@@ -64,7 +64,7 @@
                     <textarea name="additionalPrompt" maxlength="8000" rows="3"
                       placeholder="Ví dụ: Ưu tiên phân trang. Dùng Jira MCP nếu cần đọc ticket, dùng DB MCP chỉ đọc nếu thiếu fixture."
                       aria-describedby="prompt-hint"></textarea>
-                    <small class="subtle" id="prompt-hint">Codex dùng các nguồn đã cấp để lập tiêu chí và tạo tệp test.</small>
+                    <small class="subtle" id="prompt-hint">Kiro dùng các nguồn đã cấp để lập tiêu chí và tạo tệp test.</small>
                   </label>
                   <details class="full optional-criteria" id="optional-criteria">
                     <summary>Thêm tiêu chí sẵn có <small class="subtle">· Tùy chọn</small></summary>
@@ -78,15 +78,15 @@
                   </label>
                 </div>
                 <div class="form-footer">
-                  <p>Codex đọc nguồn để xác định phạm vi. Verify đối chiếu nội dung đã nhập với các case có automation.</p>
+                  <p>Kiro đọc nguồn để xác định phạm vi. Verify đối chiếu nội dung đã nhập với các case có automation.</p>
                   <div class="actions">
                     <button type="submit" id="generate" class="button secondary"><span aria-hidden="true">✧</span> Tạo plan trên Verify</button>
-                    <button type="button" id="copy-agent-prompt" class="button primary">Sao chép cho Codex</button>
+                    <button type="button" id="copy-agent-prompt" class="button primary">Sao chép cho Kiro</button>
                   </div>
                 </div>
                 <p class="message" id="form-message" role="alert" hidden></p>
                 <p id="copy-status" class="subtle copy-status" role="status" hidden></p>
-                <label id="copy-fallback" class="copy-fallback" hidden><span>Yêu cầu cho Codex</span>
+                <label id="copy-fallback" class="copy-fallback" hidden><span>Yêu cầu cho Kiro</span>
                   <textarea id="copy-content" rows="5" readonly></textarea>
                 </label>
               </form>

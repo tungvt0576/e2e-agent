@@ -19,8 +19,9 @@ export function buildAgentPrompt(input: Intake) {
   const { additionalPrompt, feature: _legacyFeature, ...sources } = input;
   const context = Object.fromEntries(Object.entries(sources).filter(([, value]) => value));
   return [
-    '$e2e-tester',
+    '#e2e-tester',
     '',
+    'Dùng hướng dẫn E2E Tester của workspace trong .kiro/steering/e2e-tester.md.',
     'Lập test ở mode PLAN và tạo các tệp trong workspace.',
     'Xem tên MCP/tool trong chỉ dẫn là gợi ý. Chọn trong số công cụ đã cấu hình và được phép, chỉ gọi khi cần thêm ngữ cảnh.',
     'Chỉ dùng thao tác đọc đã được cấp quyền để thu thập thông tin. Ghi rõ công cụ và nguồn thực sự đã dùng.',

@@ -1,6 +1,6 @@
 # AI E2E Tester Agent
 
-MVP cho chức năng tìm kiếm, lọc và phân trang sổ lệnh. Codex chuyển yêu cầu bằng tiếng Việt thành test plan YAML. Playwright chạy bộ regression chỉ đọc, gồm 6 case UI, 5 case API và 2 case đối chiếu UI/API. Dữ liệu, session và rules đều là mẫu tổng hợp trên localhost.
+MVP cho chức năng tìm kiếm, lọc và phân trang sổ lệnh. Kiro dùng nguồn của task để lập test plan YAML. Playwright chạy bộ regression chỉ đọc, gồm 6 case UI, 5 case API và 2 case đối chiếu UI/API. Dữ liệu, session và rules đều là mẫu tổng hợp trên localhost.
 
 ## Website Verify
 
@@ -13,9 +13,9 @@ npm run web
 
 Mở [Verify trên localhost](http://127.0.0.1:4300). Bắt đầu bằng mã hoặc URL Jira, tài liệu, PR hay mô tả ngắn chức năng. Mục **Thêm tiêu chí sẵn có** dùng khi bạn muốn cung cấp thêm tiêu chí đã duyệt. Nút **Điền dữ liệu mẫu** giúp chạy thử với Order Book. Chọn case đã có automation rồi bấm **Chạy**. Báo cáo xem được từng assertion, ảnh chụp UI, API response đã che dữ liệu, và trace của case lỗi khi runner thu được. Nút **Chạy lại plan** tạo lượt chạy mới từ đúng danh sách case và plan đã lưu. Nếu định nghĩa test đã thay đổi, runner ghi NEEDS_REVIEW cho case đó.
 
-**Tạo plan trên Verify** đối chiếu nội dung đã dán với automation trong thư viện. Verify chỉ ghép case Order Book khi chức năng này được nêu trong nội dung hoặc tiêu đề của mục tài liệu. Nếu chỉ có mã hoặc URL, gửi yêu cầu cho Codex để đọc nguồn và xác định phạm vi. Chọn **Tải YAML để chạy** để xuất các case đã chọn, sau đó chạy `npm test -- <đường-dẫn-YAML>`. Bản JSON gồm cả đề xuất cần review. Dashboard lưu lịch sử cục bộ trong `runs/web-jobs/` và lưu artifact trong `runs/RUN-.../`. Có thể đổi cổng qua `E2E_WEB_PORT` và dùng `E2E_BROWSER_CHANNEL` như CLI.
+**Tạo plan trên Verify** đối chiếu nội dung đã dán với automation trong thư viện. Verify chỉ ghép case Order Book khi chức năng này được nêu trong nội dung hoặc tiêu đề của mục tài liệu. Nếu chỉ có mã hoặc URL, gửi yêu cầu cho Kiro để đọc nguồn và xác định phạm vi. Chọn **Tải YAML để chạy** để xuất các case đã chọn, sau đó chạy `npm test -- <đường-dẫn-YAML>`. Bản JSON gồm cả đề xuất cần review. Dashboard lưu lịch sử cục bộ trong `runs/web-jobs/` và lưu artifact trong `runs/RUN-.../`. Có thể đổi cổng qua `E2E_WEB_PORT` và dùng `E2E_BROWSER_CHANNEL` như CLI.
 
-Để sinh tiêu chí và test mới từ yêu cầu, bấm **Sao chép cho Codex** rồi dán vào Codex trong cùng workspace. Skill `$e2e-tester` xác định chức năng, phạm vi và các luồng bị ảnh hưởng từ Jira, tài liệu và PR. Skill tạo `criteria.md` có tham chiếu, YAML cho các case phù hợp đã duyệt và tệp Playwright `.spec.ts` ứng viên khi có đủ locator, fixture và kỳ vọng đã xác nhận. Tiêu chí còn thiếu nguồn được ghi là đề xuất cần review. Prompt bổ sung có thể gợi ý “Dùng Jira khi thiếu tiêu chí, dùng DB chỉ đọc nếu cần xác nhận fixture”. Codex chọn công cụ đã cấu hình khi cần.
+Để sinh tiêu chí và test mới từ yêu cầu, bấm **Sao chép cho Kiro**, rồi dán vào chat của Kiro khi đang mở cùng workspace. Hướng dẫn `#e2e-tester` giúp Kiro xác định chức năng, phạm vi và các luồng bị ảnh hưởng từ Jira, tài liệu và PR. Kiro tạo `criteria.md` có tham chiếu, YAML cho các case phù hợp đã duyệt và tệp Playwright `.spec.ts` ứng viên khi có đủ locator, fixture và kỳ vọng đã xác nhận. Tiêu chí còn thiếu nguồn được ghi là đề xuất cần review. Prompt bổ sung có thể gợi ý “Dùng Jira khi thiếu tiêu chí, dùng DB chỉ đọc nếu cần xác nhận fixture”. Kiro chọn công cụ đã cấu hình khi cần.
 
 Trên máy Windows có Edge được phép chạy headless, có thể dùng trình duyệt sẵn có thay cho bước cài Chromium. Đặt biến trong cùng cửa sổ PowerShell trước khi mở dashboard.
 
@@ -41,21 +41,23 @@ npm test
 
 Nếu đã có Edge hoặc Chrome, đặt `$env:E2E_BROWSER_CHANNEL = 'msedge'` hoặc `'chrome'` trước khi chạy để dùng trình duyệt đó. Runner khởi động và dừng mock riêng trên một cổng loopback trống. Có thể đặt `$env:E2E_PORT = '4176'` để dùng cổng cố định.
 
-## Làm việc với Codex
+## Làm việc với Kiro
 
-Mở workspace này trong Codex và gọi `$e2e-tester`. Có thể tham chiếu trực tiếp [SKILL.md](skills/e2e-tester/SKILL.md). Ví dụ “Dùng skill e2e-tester để lập plan và kiểm tra lọc AAA, dữ liệu trống, phân trang và đối chiếu UI/API trên mock. Lưu báo cáo và bằng chứng.”
+Mở thư mục repo trong Kiro IDE. Dùng `#e2e-tester` trong chat để nạp [hướng dẫn dự án](.kiro/steering/e2e-tester.md). Nếu phiên chat cần chọn hướng dẫn thủ công, nhập `#e2e-tester` và chọn mục E2E Tester. Ví dụ “#e2e-tester Lập plan cho ORD-142. Kiểm tra tất cả luồng bị ảnh hưởng và ghi nguồn kỳ vọng.” [Hướng dẫn Steering của Kiro](https://kiro.dev/docs/steering/).
 
 | Mode | Thao tác |
 | --- | --- |
 | PLAN | Đọc [catalog](knowledge/feature-catalog/order-book.yaml), tạo YAML từ [mẫu](skills/e2e-tester/templates/test-plan.yaml) và chạy `npm run validate -- <plan>`. Schema Zod nằm trong `src/plan.ts`. |
-| EXPLORE | Chạy `npm run mock` và mở [trang sổ lệnh](http://127.0.0.1:4175/order-book) với synthetic cookie trong session trình duyệt. Dùng cấu hình MCP nếu đã đăng ký trong Codex. |
+| EXPLORE | Chạy `npm run mock` và mở [trang sổ lệnh](http://127.0.0.1:4175/order-book) với synthetic cookie trong session trình duyệt. Dùng Playwright MCP nếu đã cấu hình trong Kiro. |
 | EXECUTE | Chạy `npm test -- <plan>`. Case khớp baseline chạy bằng test đã review. Case khác baseline nhận NEEDS_REVIEW. |
 | REGRESSION | Chạy `npm test` để replay [baseline](specs/order-book.yaml). |
 | INVESTIGATE | Mở `result.json`, `bugs/` và evidence trong run tương ứng. |
 
 Để demo một case qua toàn bộ quy trình, chạy `npm run validate -- skills/e2e-tester/templates/test-plan.yaml` rồi `npm test -- skills/e2e-tester/templates/test-plan.yaml`. Với một test mới, review rule, fixture, oracle và TypeScript test trước khi bổ sung vào baseline.
 
-Để dùng EXPLORE qua MCP, mở [mẫu cấu hình Codex](config/playwright-mcp.toml.example), cập nhật đường dẫn tuyệt đối và thêm cấu hình vào Codex. Chạy `npm run mock` trên cổng 4175, mở trang sổ lệnh bằng `browser_navigate` và đọc DOM bằng `browser_snapshot`. Storage state trong mẫu chỉ chứa session tổng hợp của mock. Dùng một phiên mock riêng trong lúc khám phá. [Tài liệu Playwright MCP](https://github.com/microsoft/playwright-mcp).
+Kiro IDE đọc cấu hình MCP từ `.kiro/settings/mcp.json` của workspace và `~/.kiro/settings/mcp.json` của người dùng. Đăng ký Jira hoặc DB MCP được công ty cấp trong một trong hai cấu hình này. Giữ thông tin kết nối và token ngoài Git. [Hướng dẫn cấu hình MCP của Kiro](https://kiro.dev/docs/mcp/configuration/).
+
+Để dùng Playwright MCP với mock Order Book, mở [mẫu cấu hình Kiro](config/kiro-mcp.json.example), thay `<ABSOLUTE_WORKSPACE_PATH>` bằng đường dẫn repo và thêm mục `order-book-mock` vào `mcpServers`. Trên Windows có thể dùng dấu `/` trong đường dẫn JSON. Chạy `npm run mock` trên cổng 4175, mở trang bằng `browser_navigate` rồi đọc DOM bằng `browser_snapshot`. Storage state trong mẫu chỉ chứa session tổng hợp của mock. [Tài liệu Playwright MCP](https://github.com/microsoft/playwright-mcp).
 
 ## Báo cáo và benchmark
 

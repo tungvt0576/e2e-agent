@@ -4,6 +4,7 @@ playwright-report/
 test-results/
 playwright/.auth/
 .playwright-mcp/
+/.kiro/settings/mcp.json
 .env
 .env.*
 !.env.example

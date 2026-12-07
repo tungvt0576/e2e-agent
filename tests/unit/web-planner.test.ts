@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { buildAgentPrompt, generatePlan, intakeSchema } from '../../src/web/planner.ts';
 
@@ -65,7 +66,7 @@ test('accepts prompt-only intake without treating tool guidance as a business re
   const plan = generatePlan(request);
   assert.equal(plan.needsSource, true);
   assert.deepEqual(plan.cases, []);
-  assert.match(buildAgentPrompt(request), /^\$e2e-tester/);
+  assert.match(buildAgentPrompt(request), /^#e2e-tester\n/);
   assert.ok(buildAgentPrompt(request).endsWith(prompt));
 });
 
@@ -74,6 +75,10 @@ test('exports references and user guidance while keeping reviewed case matching 
     additionalPrompt: 'DB MCP giúp xác nhận fixture nếu cần.' };
   assert.deepEqual(generatePlan(request).entries.map(entry => entry.id), ['OB-09']);
   const handoff = buildAgentPrompt(request);
+  const steering = readFileSync('.kiro/steering/e2e-tester.md', 'utf8');
+  assert.match(steering, /^---\r?\ninclusion: manual\r?\n---/);
+  assert.match(steering, /#\[\[file:skills\/e2e-tester\/SKILL\.md\]\]/);
+  assert.match(handoff, /\.kiro\/steering\/e2e-tester\.md/);
   assert.match(handoff, /ORD-142/);
   assert.match(handoff, /chỉ gọi khi cần/);
   assert.match(handoff, /Tự xác định phạm vi kiểm thử/);
