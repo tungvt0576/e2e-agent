@@ -79,6 +79,9 @@ main { padding: 32px 34px 46px; max-width: 1510px; margin: auto; }
 .form-grid textarea { resize: vertical; min-height: 57px; }
 .form-footer { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 14px 0 17px; border-top: 1px solid var(--line); }
 .form-footer p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.copy-status { margin: 0 0 14px; font-size: 13px; }
+.copy-fallback { display: grid; gap: 6px; margin-bottom: 15px; font-weight: 650; }
+.copy-fallback textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; font-weight: 400; }
 .right-column { display: grid; gap: 18px; }
 .recent, .scope { padding: 18px; }
 .compact-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }

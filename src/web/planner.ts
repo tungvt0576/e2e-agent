@@ -7,12 +7,29 @@ export const intakeSchema = z.strictObject({
   documents: z.string().trim().max(8000),
   pullRequests: z.string().trim().max(8000),
   requirements: z.string().trim().max(12000),
+  additionalPrompt: z.string().trim().max(8000).optional(),
   feature: z.enum(['order-book', 'general']),
   environment: z.enum(['mock', 'sit']),
-}).refine(input => input.ticket || input.documents || input.pullRequests || input.requirements,
-  'Nhập ít nhất một ticket, tài liệu, PR hoặc tiêu chí nghiệm thu.');
+}).refine(input => input.ticket || input.documents || input.pullRequests || input.requirements || input.additionalPrompt,
+  'Nhập nguồn yêu cầu hoặc prompt bổ sung.');
 
 export type Intake = z.infer<typeof intakeSchema>;
+
+export function buildAgentPrompt(input: Intake) {
+  const { additionalPrompt, ...sources } = input;
+  const context = Object.fromEntries(Object.entries(sources).filter(([, value]) => value));
+  return [
+    '$e2e-tester',
+    '',
+    'Lập test plan ở mode PLAN. Ghi các case, nguồn kỳ vọng, dữ liệu thử và case cần review.',
+    'Xem tên MCP/tool trong chỉ dẫn là gợi ý. Chọn trong số công cụ đã cấu hình và được phép, chỉ gọi khi cần thêm ngữ cảnh.',
+    'Chỉ dùng thao tác đọc đã được cấp quyền để thu thập thông tin. Ghi rõ công cụ và nguồn thực sự đã dùng.',
+    '',
+    'Dữ liệu đầu vào để tham chiếu (JSON):',
+    JSON.stringify(context, null, 2),
+    ...(additionalPrompt ? ['', 'Chỉ dẫn bổ sung của người dùng:', additionalPrompt] : []),
+  ].join('\n');
+}
 
 const typeLabels = { ui: 'UI', api: 'API', 'cross-layer': 'UI + API' };
 const actions: Record<PlanCase['steps'][number]['action'], string> = {
@@ -121,7 +138,8 @@ export function generatePlan(input: Intake) {
     if (!ids.length) drafts.push(draftFromSource(source, drafts.length));
     for (const id of ids) matches.set(id, [...(matches.get(id) ?? []), source]);
   }
-  const usesLibrary = input.feature === 'order-book' && consulted.length === 0;
+  const hasSource = Boolean(input.ticket || input.documents || input.pullRequests || input.requirements);
+  const usesLibrary = input.feature === 'order-book' && consulted.length === 0 && hasSource;
   const entries = input.feature === 'order-book'
     ? baseline.cases.filter(entry => usesLibrary || matches.has(entry.id)) : [];
   const cases = [

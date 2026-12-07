@@ -9,7 +9,7 @@ import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
 import { z } from 'zod';
-import { generatePlan, intakeSchema, library, runnerPlan, type Intake } from './planner.ts';
+import { buildAgentPrompt, generatePlan, intakeSchema, library, runnerPlan, type Intake } from './planner.ts';
 import { readPlan, type PlanCase } from '../plan.ts';
 import { limits } from '../policy.ts';
 
@@ -20,6 +20,7 @@ const assets = join(root, 'web');
 const allowedStatic = new Map([['/', 'index.html'], ['/styles.css', 'styles.css'], ['/app.js', 'app.js']]);
 const jobId = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/;
 const runId = /^RUN-[\dT-]+Z-[\da-f]{8}$/;
+const requestBodyLimit = 256_000;
 const requestSchema = z.strictObject({
   input: intakeSchema,
   selectedIds: z.array(z.string().regex(/^OB-\d{2}$/)).min(1).max(limits.cases),
@@ -137,7 +138,7 @@ function artifact(job: Job, name: string) {
 
 async function jsonBody(req: IncomingMessage) {
   const length = Number(req.headers['content-length'] ?? 0);
-  if (length > 100_000) throw new HttpError(413, 'Nội dung vượt quá giới hạn.');
+  if (length > requestBodyLimit) throw new HttpError(413, 'Nội dung vượt quá giới hạn.');
   if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
     throw new HttpError(415, 'Yêu cầu cần nội dung JSON.');
   }
@@ -146,7 +147,7 @@ async function jsonBody(req: IncomingMessage) {
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     const bytes = Buffer.from(chunk);
     total += bytes.length;
-    if (total > 100_000) {
+    if (total > requestBodyLimit) {
       req.resume();
       throw new HttpError(413, 'Nội dung vượt quá giới hạn.');
     }
@@ -272,6 +273,10 @@ export async function startWeb(port = 4300) {
         const input = intakeSchema.parse(await jsonBody(req));
         const { cases, usesLibrary } = generatePlan(input);
         return sendJson(res, { cases, usesLibrary });
+      }
+      if (req.method === 'POST' && path === '/api/agent-prompt') {
+        const input = intakeSchema.parse(await jsonBody(req));
+        return sendJson(res, { prompt: buildAgentPrompt(input) });
       }
       if (req.method === 'POST' && path === '/api/runs') {
         const request = requestSchema.parse(await jsonBody(req));

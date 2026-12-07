@@ -15,6 +15,8 @@ Mở [Verify trên localhost](http://127.0.0.1:4300). Nhập mã hoặc URL Jira
 
 Website lưu các tham chiếu để truy vết. Khi chỉ nhập liên kết, plan Order Book lấy case từ thư viện. Khi dán nội dung, website ánh xạ tiêu chí phù hợp vào thư viện và tạo bản nháp cho tiêu chí còn lại. Với bản nháp, mẫu Given/When/Then hoặc Khi/Thì giúp tách điều kiện, hành động và kết quả mong đợi. Có thể tải plan dưới dạng JSON để review và bổ sung automation. Dashboard lưu lịch sử cục bộ trong `runs/web-jobs/` và lưu artifact trong `runs/RUN-.../`. Có thể đổi cổng qua `E2E_WEB_PORT` và dùng `E2E_BROWSER_CHANNEL` như CLI.
 
+Ô **Prompt bổ sung** nhận mục tiêu, ưu tiên và gợi ý MCP/tool trong một chỗ. Ví dụ “Ưu tiên phân trang. Đọc Jira nếu chưa đủ tiêu chí. Dùng DB MCP chỉ đọc nếu cần xác nhận fixture.” Chọn **Sao chép cho Codex**, mở cùng workspace trong Codex và dán yêu cầu. Skill `$e2e-tester` chọn trong số công cụ đã cấu hình và chỉ gọi công cụ khi cần. Nút **Tạo test case** trên dashboard tiếp tục dùng thư viện và tiêu chí đã nhập. Prompt bổ sung được lưu trong đầu vào lượt chạy và không được coi là một assertion nghiệp vụ.
+
 Trên máy Windows có Edge được phép chạy headless, có thể dùng trình duyệt sẵn có thay cho bước cài Chromium. Đặt biến trong cùng cửa sổ PowerShell trước khi mở dashboard.
 
 ```powershell

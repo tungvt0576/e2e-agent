@@ -161,21 +161,28 @@ function draftChanged() {
   draft = undefined;
   get('generated-plan').hidden = true;
   setMessage('form-message');
+  setMessage('copy-status');
+  get('copy-fallback').hidden = true;
+  get('copy-content').value = '';
   get('generation-hint').textContent = form.elements.feature.value === 'order-book'
     ? 'Ánh xạ tiêu chí với bộ test Order Book đã có.'
     : 'Tạo đề xuất cần review từ các tiêu chí bạn cung cấp.';
 }
 
+function formInput() {
+  return Object.fromEntries(new FormData(form));
+}
+
 form.addEventListener('input', draftChanged);
 form.addEventListener('submit', async event => {
   event.preventDefault();
-  const input = Object.fromEntries(new FormData(form));
+  const input = formInput();
   const button = get('generate');
   button.disabled = true;
   setMessage('form-message');
   try {
     const plan = await request('/api/plans', input);
-    const currentInput = Object.fromEntries(new FormData(form));
+    const currentInput = formInput();
     if (JSON.stringify(input) !== JSON.stringify(currentInput)) return;
     draft = { input, ...plan };
     const ready = plan.cases.filter(item => item.runnable).length;
@@ -186,12 +193,42 @@ form.addEventListener('submit', async event => {
     if (input.environment === 'sit') descriptions.push('SIT chưa kết nối. Báo cáo sẽ ghi BLOCKED.');
     get('plan-summary').textContent = descriptions.join(' · ');
     get('plan-cases').replaceChildren(...(plan.cases.length ? plan.cases.map(item => casePreview(item, true)) :
-      [empty('Chưa tạo được case', 'Dán tiêu chí nghiệm thu hoặc đoạn nội dung từ Jira, tài liệu hay PR.')]));
+      [empty('Chưa tạo được case', input.additionalPrompt.trim()
+        ? 'Sao chép yêu cầu cho Codex để agent xử lý prompt, hoặc dán tiêu chí nghiệm thu để tạo case tại đây.'
+        : 'Dán tiêu chí nghiệm thu hoặc đoạn nội dung từ Jira, tài liệu hay PR.')]));
     setMessage('run-message');
     get('generated-plan').hidden = false;
     get('download-plan').disabled = plan.cases.length === 0;
     updateRunButton();
     get('plan-title').focus();
+  } catch (error) {
+    setMessage('form-message', error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+get('copy-agent-prompt').addEventListener('click', async () => {
+  const button = get('copy-agent-prompt');
+  const input = formInput();
+  button.disabled = true;
+  setMessage('form-message');
+  setMessage('copy-status');
+  try {
+    const { prompt } = await request('/api/agent-prompt', input);
+    if (JSON.stringify(input) !== JSON.stringify(formInput())) return;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      get('copy-fallback').hidden = true;
+      setMessage('copy-status', 'Đã sao chép. Dán vào Codex để lập plan.');
+    } catch {
+      const content = get('copy-content');
+      content.value = prompt;
+      get('copy-fallback').hidden = false;
+      content.focus();
+      content.select();
+      setMessage('copy-status', 'Sao chép nội dung đã chọn rồi dán vào Codex.');
+    }
   } catch (error) {
     setMessage('form-message', error.message);
   } finally {
@@ -209,6 +246,7 @@ get('use-demo').addEventListener('click', () => {
     'API phân trang trả về đúng metadata.',
     'Đối chiếu UI và API khi lọc theo mã AAA.',
   ].join('\n');
+  form.elements.additionalPrompt.value = '';
   form.elements.feature.value = 'order-book';
   form.elements.environment.value = 'mock';
   draftChanged();
@@ -338,7 +376,8 @@ function runSources(job) {
   const card = node('article', 'card report-header');
   const description = node('dl', 'run-sources');
   const sources = [['Ticket Jira', job.input.ticket], ['Tài liệu liên quan', job.input.documents],
-    ['Pull request', job.input.pullRequests], ['Tiêu chí nghiệm thu', job.input.requirements]];
+    ['Pull request', job.input.pullRequests], ['Tiêu chí nghiệm thu', job.input.requirements],
+    ['Prompt bổ sung', job.input.additionalPrompt]];
   for (const [label, value] of sources.filter(([, value]) => value)) {
     const content = node('dd');
     for (const line of value.split(/\r?\n/)) {
@@ -356,7 +395,7 @@ function runSources(job) {
     description.append(node('dt', '', label), content);
   }
   if (!description.children.length) return null;
-  card.append(node('h2', '', 'Nguồn yêu cầu'), description);
+  card.append(node('h2', '', 'Đầu vào lượt chạy'), description);
   return card;
 }
 

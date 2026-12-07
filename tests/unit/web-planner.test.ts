@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { generatePlan, intakeSchema } from '../../src/web/planner.ts';
+import { buildAgentPrompt, generatePlan, intakeSchema } from '../../src/web/planner.ts';
 
 const input = intakeSchema.parse({
   ticket: 'ORD-142\nhttps://example.invalid/browse/ORD-149',
@@ -48,4 +48,25 @@ test('keeps explicit expectations outside the fixture as drafts', () => {
   ].join('\n') });
   assert.deepEqual(plan.entries, []);
   assert.equal(plan.cases.length, 4);
+});
+
+test('accepts prompt-only intake without treating tool guidance as a business requirement', () => {
+  const prompt = 'Mở sổ lệnh. Dùng Jira MCP hoặc DB MCP nếu thiếu ngữ cảnh.';
+  const request = intakeSchema.parse({ ...input, ticket: '', documents: '', pullRequests: '',
+    requirements: '', additionalPrompt: prompt });
+  const plan = generatePlan(request);
+  assert.equal(plan.usesLibrary, false);
+  assert.deepEqual(plan.cases, []);
+  assert.match(buildAgentPrompt(request), /^\$e2e-tester/);
+  assert.ok(buildAgentPrompt(request).endsWith(prompt));
+});
+
+test('exports references and user guidance while keeping reviewed case matching unchanged', () => {
+  const request = { ...input, requirements: 'API phân trang trả về đúng metadata.',
+    additionalPrompt: 'DB MCP giúp xác nhận fixture nếu cần.' };
+  assert.deepEqual(generatePlan(request).entries.map(entry => entry.id), ['OB-09']);
+  const handoff = buildAgentPrompt(request);
+  assert.match(handoff, /ORD-142/);
+  assert.match(handoff, /chỉ gọi khi cần/);
+  assert.ok(handoff.endsWith(request.additionalPrompt));
 });

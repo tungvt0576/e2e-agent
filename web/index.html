@@ -63,6 +63,12 @@
                   <label class="full"><span>Tiêu chí nghiệm thu</span>
                     <textarea name="requirements" maxlength="12000" rows="4" placeholder="Mỗi dòng một tiêu chí, ví dụ: Lọc theo mã AAA chỉ hiển thị lệnh AAA."></textarea>
                   </label>
+                  <label class="full"><span>Prompt bổ sung <small class="subtle">· Tùy chọn</small></span>
+                    <textarea name="additionalPrompt" maxlength="8000" rows="3"
+                      placeholder="Ví dụ: Ưu tiên phân trang. Dùng Jira MCP nếu cần đọc ticket, dùng DB MCP chỉ đọc nếu thiếu fixture."
+                      aria-describedby="prompt-hint"></textarea>
+                    <small class="subtle" id="prompt-hint">Sao chép sang Codex để agent cân nhắc mục tiêu và các công cụ đã cấu hình.</small>
+                  </label>
                   <label><span>Phạm vi kiểm thử</span>
                     <select name="feature" id="feature"><option value="order-book">Order Book · Sổ lệnh</option><option value="general">Tính năng khác</option></select>
                   </label>
@@ -70,8 +76,18 @@
                     <select name="environment"><option value="mock">Mock localhost</option><option value="sit">SIT · Chưa kết nối</option></select>
                   </label>
                 </div>
-                <div class="form-footer"><p id="generation-hint">Ánh xạ tiêu chí với bộ test Order Book đã có.</p><button type="submit" id="generate" class="button primary"><span aria-hidden="true">✧</span> Tạo test case</button></div>
+                <div class="form-footer">
+                  <p id="generation-hint">Ánh xạ tiêu chí với bộ test Order Book đã có.</p>
+                  <div class="actions">
+                    <button type="button" id="copy-agent-prompt" class="button secondary">Sao chép cho Codex</button>
+                    <button type="submit" id="generate" class="button primary"><span aria-hidden="true">✧</span> Tạo test case</button>
+                  </div>
+                </div>
                 <p class="message" id="form-message" role="alert" hidden></p>
+                <p id="copy-status" class="subtle copy-status" role="status" hidden></p>
+                <label id="copy-fallback" class="copy-fallback" hidden><span>Yêu cầu cho Codex</span>
+                  <textarea id="copy-content" rows="5" readonly></textarea>
+                </label>
               </form>
             </article>
 
